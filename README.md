@@ -114,3 +114,88 @@ AutoTallerManager/
     - API: https://localhost:7000
     - 
     Swagger: https://localhost:7000/swagger
+
+## Uso de la API
+### Autenticación
+1. **Registrar usuario administrador**
+POST /api/auth/register
+{
+  "nombre": "Administrador",
+  "correo": "admin@taller.com",
+  "password": "Admin123!",
+  "rol": "Admin"
+}
+
+2. **Login**
+POST /api/auth/login
+{
+  "correo": "admin@taller.com",
+  "password": "Admin123!"
+}
+
+3. **Usar token en requests**
+Authorization: Bearer {token}
+
+## Roles y Permisos
+**Admin**
+    - Acceso total al sistema
+    - Gestión de usuarios
+    - Configuración general
+    - Reportes y auditoría
+
+**Mecánico**
+    - Ver y actualizar órdenes de servicio
+    - Registrar trabajo realizado
+    - Generar facturas
+    - Consultar inventario
+
+**Recepcionista**
+    - Crear órdenes de servicio
+    - Registrar clientes y vehículos
+    - Consultar información básica
+    - Agendar citas
+
+## Configuración de Rate Limiting
+{
+  "IpRateLimiting": {
+    "EnableEndpointRateLimiting": true,
+    "StackBlockedRequests": false,
+    "GeneralRules": [
+      {
+        "Endpoint": "POST:/api/ordenesservicio",
+        "Period": "1m",
+        "Limit": 10
+      },
+      {
+        "Endpoint": "*",
+        "Period": "1m", 
+        "Limit": 60
+      }
+    ]
+  }
+}
+
+## Migraciones de Base de Datos
+
+### Crear nueva migración
+dotnet ef migrations add NombreMigracion --project src/AutoTallerManager.Infrastructure
+
+### Aplicar migraciones
+dotnet ef database update --project src/AutoTallerManager.Infrastructure
+
+## Contribución
+1. Fork el proyecto
+2. Crear una rama para tu feature (git checkout -b feature/AmazingFeature)
+3. Commit tus cambios (git commit -m 'Add some AmazingFeature')
+4. Push a la rama (git push origin feature/AmazingFeature)
+5. Abrir un Pull Request
+
+## Licencia
+Distribuido bajo la licencia MIT. Ver LICENSE para más información.
+
+## Autor
+
+Andrés Suárez Niño
+
+## Link del Proyecto: 
+https://github.com/andresn1906/AutoTallerManager
