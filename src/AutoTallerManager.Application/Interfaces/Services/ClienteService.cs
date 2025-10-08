@@ -1,87 +1,49 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
-using AutoTallerManager.Application.DTOs;
-using AutoTallerManager.Application.Interfaces;
-using AutoTallerManager.Application.Interfaces.Services;
+using AutoTallerManager.Application.Interfaces.Repositories;
+using AutoTallerManager.Application.Interfaces.IServices;
 using AutoTallerManager.Domain.Entities;
-using System.Linq.Expressions;
 
-namespace AutoTallerManager.Application.Services;
-
-public class ClienteService : IClienteService
+namespace AutoTallerManager.Infrastructure.Services
 {
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
-
-    public ClienteService(IUnitOfWork unitOfWork, IMapper mapper)
+    public class ClienteService : IClienteService
     {
-        _unitOfWork = unitOfWork;
-        _mapper = mapper;
-    }
+        private readonly IUnitOfWork _unitOfWork;
 
-    public async Task<ClienteDto> GetByIdAsync(int id)
-    {
-        var cliente = await _unitOfWork.ClienteRepository.GetByIdAsync(id);
-        if (cliente == null)
-            throw new KeyNotFoundException($"Cliente con ID {id} no encontrado");
-
-        return _mapper.Map<ClienteDto>(cliente);
-    }
-
-    public async Task<PagedResponseDto<ClienteDto>> GetPagedAsync(int pageNumber, int pageSize, string? search = null)
-    {
-        Expression<Func<Cliente, bool>>? predicate = null;
-
-        if (!string.IsNullOrEmpty(search))
+        public ClienteService(IUnitOfWork unitOfWork)
         {
-            predicate = c => c.Nombre.Contains(search) || c.Email.Contains(search) || c.Telefono.Contains(search);
+            _unitOfWork = unitOfWork;
         }
 
-        var clientes = predicate != null 
-            ? await _unitOfWork.ClienteRepository.GetPagedAsync(predicate, pageNumber, pageSize)
-            : await _unitOfWork.ClienteRepository.GetPagedAsync(pageNumber, pageSize);
+        public async Task<Cliente> CreateClienteAsync(Cliente cliente)
+        {
+            var addedCliente = await _unitOfWork.Repository<Cliente>().AddAsync(cliente);
+            await _unitOfWork.CommitAsync();
+            return addedCliente;
+        }
 
-        var totalRecords = predicate != null
-            ? await _unitOfWork.ClienteRepository.CountAsync(predicate)
-            : await _unitOfWork.ClienteRepository.CountAsync();
+        public async Task<Cliente?> GetClienteByIdAsync(int id)
+        {
+            return await _unitOfWork.Repository<Cliente>().GetByIdAsync(id);
+        }
 
-        var clientesDto = _mapper.Map<IEnumerable<ClienteDto>>(clientes);
+        public async Task<IEnumerable<Cliente>> GetAllClientesAsync()
+        {
+            return await _unitOfWork.Repository<Cliente>().GetAllAsync();
+        }
 
-        return new PagedResponseDto<ClienteDto>(clientesDto, pageNumber, pageSize, totalRecords);
-    }
+        public async Task UpdateClienteAsync(Cliente cliente)
+        {
+            await _unitOfWork.Repository<Cliente>().UpdateAsync(cliente);
+            await _unitOfWork.CommitAsync();
+        }
 
-    public async Task<ClienteDto> CreateAsync(CreateClienteDto createDto)
-    {
-        var cliente = _mapper.Map<Cliente>(createDto);
-        var clienteCreado = await _unitOfWork.ClienteRepository.AddAsync(cliente);
-        await _unitOfWork.CommitAsync();
-
-        return _mapper.Map<ClienteDto>(clienteCreado);
-    }
-
-    public async Task UpdateAsync(int id, UpdateClienteDto updateDto)
-    {
-        var cliente = await _unitOfWork.ClienteRepository.GetByIdAsync(id);
-        if (cliente == null)
-            throw new KeyNotFoundException($"Cliente con ID {id} no encontrado");
-
-        _mapper.Map(updateDto, cliente);
-        cliente.FechaModificacion = DateTime.UtcNow;
-
-        await _unitOfWork.ClienteRepository.UpdateAsync(cliente);
-        await _unitOfWork.CommitAsync();
-    }
-
-    public async Task DeleteAsync(int id)
-    {
-        var cliente = await _unitOfWork.ClienteRepository.GetByIdAsync(id);
-        if (cliente == null)
-            throw new KeyNotFoundException($"Cliente con ID {id} no encontrado");
-
-        await _unitOfWork.ClienteRepository.DeleteAsync(cliente);
-        await _unitOfWork.CommitAsync();
+        public async Task DeleteClienteAsync(int id)
+        {
+            var cliente = await _unitOfWork.Repository<Cliente>().GetByIdAsync(id);
+            if (cliente != null)
+            {
+                await _unitOfWork.Repository<Cliente>().DeleteAsync(cliente);
+                await _unitOfWork.CommitAsync();
+            }
+        }
     }
 }

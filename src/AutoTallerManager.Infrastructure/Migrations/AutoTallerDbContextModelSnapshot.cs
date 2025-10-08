@@ -30,10 +30,9 @@ namespace AutoTallerManager.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Email")
+                    b.Property<string>("Correo")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2");
@@ -43,20 +42,91 @@ namespace AutoTallerManager.Infrastructure.Migrations
 
                     b.Property<string>("Nombre")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Telefono")
                         .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Email")
+                    b.ToTable("Clientes");
+                });
+
+            modelBuilder.Entity("AutoTallerManager.Domain.Entities.DetalleOrden", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("OrdenServicioId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("PrecioUnitario")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("RepuestoId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrdenServicioId");
+
+                    b.HasIndex("RepuestoId");
+
+                    b.ToTable("DetalleOrden");
+                });
+
+            modelBuilder.Entity("AutoTallerManager.Domain.Entities.Factura", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaEmision")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Impuestos")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("NumeroFactura")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("OrdenServicioId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Total")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrdenServicioId")
                         .IsUnique();
 
-                    b.ToTable("Clientes");
+                    b.ToTable("Factura");
                 });
 
             modelBuilder.Entity("AutoTallerManager.Domain.Entities.OrdenServicio", b =>
@@ -67,17 +137,13 @@ namespace AutoTallerManager.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<decimal>("CostoManoObra")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("DescripcionProblema")
+                    b.Property<string>("Descripcion")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("Estado")
-                        .HasColumnType("int");
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2");
@@ -91,26 +157,23 @@ namespace AutoTallerManager.Infrastructure.Migrations
                     b.Property<DateTime?>("FechaModificacion")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("MecanicoId")
+                        .HasColumnType("int");
+
                     b.Property<string>("TipoServicio")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("TrabajoRealizado")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<int>("UsuarioMecanicoId")
-                        .HasColumnType("int");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("VehiculoId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("MecanicoId");
+
                     b.HasIndex("VehiculoId");
 
-                    b.ToTable("OrdenesServicio");
+                    b.ToTable("OrdenServicio");
                 });
 
             modelBuilder.Entity("AutoTallerManager.Domain.Entities.Repuesto", b =>
@@ -121,18 +184,13 @@ namespace AutoTallerManager.Infrastructure.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("CantidadStock")
-                        .HasColumnType("int");
-
                     b.Property<string>("Codigo")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Descripcion")
                         .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("datetime2");
@@ -141,18 +199,49 @@ namespace AutoTallerManager.Infrastructure.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<decimal>("PrecioUnitario")
-                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int>("StockMinimo")
+                    b.Property<int>("Stock")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Codigo")
-                        .IsUnique();
+                    b.ToTable("Repuesto");
+                });
 
-                    b.ToTable("Repuestos");
+            modelBuilder.Entity("AutoTallerManager.Domain.Entities.Usuario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Correo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaModificacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Rol")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Usuario");
                 });
 
             modelBuilder.Entity("AutoTallerManager.Domain.Entities.Vehiculo", b =>
@@ -180,36 +269,68 @@ namespace AutoTallerManager.Infrastructure.Migrations
 
                     b.Property<string>("Marca")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Modelo")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("VIN")
                         .IsRequired()
-                        .HasMaxLength(17)
-                        .HasColumnType("nvarchar(17)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ClienteId");
 
-                    b.HasIndex("VIN")
-                        .IsUnique();
-
                     b.ToTable("Vehiculos");
+                });
+
+            modelBuilder.Entity("AutoTallerManager.Domain.Entities.DetalleOrden", b =>
+                {
+                    b.HasOne("AutoTallerManager.Domain.Entities.OrdenServicio", "OrdenServicio")
+                        .WithMany("Detalles")
+                        .HasForeignKey("OrdenServicioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AutoTallerManager.Domain.Entities.Repuesto", "Repuesto")
+                        .WithMany("DetallesOrden")
+                        .HasForeignKey("RepuestoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OrdenServicio");
+
+                    b.Navigation("Repuesto");
+                });
+
+            modelBuilder.Entity("AutoTallerManager.Domain.Entities.Factura", b =>
+                {
+                    b.HasOne("AutoTallerManager.Domain.Entities.OrdenServicio", "OrdenServicio")
+                        .WithOne("Factura")
+                        .HasForeignKey("AutoTallerManager.Domain.Entities.Factura", "OrdenServicioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OrdenServicio");
                 });
 
             modelBuilder.Entity("AutoTallerManager.Domain.Entities.OrdenServicio", b =>
                 {
+                    b.HasOne("AutoTallerManager.Domain.Entities.Usuario", "Mecanico")
+                        .WithMany("OrdenesAsignadas")
+                        .HasForeignKey("MecanicoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("AutoTallerManager.Domain.Entities.Vehiculo", "Vehiculo")
                         .WithMany("OrdenesServicio")
                         .HasForeignKey("VehiculoId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Mecanico");
 
                     b.Navigation("Vehiculo");
                 });
@@ -219,7 +340,7 @@ namespace AutoTallerManager.Infrastructure.Migrations
                     b.HasOne("AutoTallerManager.Domain.Entities.Cliente", "Cliente")
                         .WithMany("Vehiculos")
                         .HasForeignKey("ClienteId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Cliente");
@@ -228,6 +349,23 @@ namespace AutoTallerManager.Infrastructure.Migrations
             modelBuilder.Entity("AutoTallerManager.Domain.Entities.Cliente", b =>
                 {
                     b.Navigation("Vehiculos");
+                });
+
+            modelBuilder.Entity("AutoTallerManager.Domain.Entities.OrdenServicio", b =>
+                {
+                    b.Navigation("Detalles");
+
+                    b.Navigation("Factura");
+                });
+
+            modelBuilder.Entity("AutoTallerManager.Domain.Entities.Repuesto", b =>
+                {
+                    b.Navigation("DetallesOrden");
+                });
+
+            modelBuilder.Entity("AutoTallerManager.Domain.Entities.Usuario", b =>
+                {
+                    b.Navigation("OrdenesAsignadas");
                 });
 
             modelBuilder.Entity("AutoTallerManager.Domain.Entities.Vehiculo", b =>

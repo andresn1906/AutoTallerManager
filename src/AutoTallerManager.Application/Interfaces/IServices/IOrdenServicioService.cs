@@ -1,17 +1,13 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoTallerManager.Application.DTOs;
+using AutoTallerManager.Domain.Entities;
 
-namespace AutoTallerManager.Application.Interfaces.Services;
-
-public interface IOrdenServicioService
+namespace AutoTallerManager.Application.Interfaces.IServices
 {
-    Task<OrdenServicioDto> GetByIdAsync(int id);
-    Task<IEnumerable<OrdenServicioDto>> GetAllAsync();
-    Task<OrdenServicioDto> CreateAsync(CreateOrdenServicioDto createDto);
-    Task UpdateAsync(int id, UpdateOrdenServicioDto updateDto);
-    Task DeleteAsync(int id);
-    Task<FacturaDto> GenerarFacturaAsync(int ordenServicioId);
+    public interface IOrdenServicioService
+    {
+        Task<OrdenServicio> CreateOrdenServicioAsync(OrdenServicio orden);
+        Task<OrdenServicio?> GetOrdenServicioByIdAsync(int id);
+        Task<IEnumerable<OrdenServicio>> GetAllOrdenesServicioAsync();
+        Task UpdateOrdenServicioAsync(OrdenServicio orden);
+        Task UpdateEstadoOrdenAsync(int id, string estado);
+    }
 }

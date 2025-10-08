@@ -1,64 +1,59 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoTallerManager.Application.DTOs;
-using AutoTallerManager.Application.Interfaces.Services;
+using AutoTallerManager.Application.Interfaces.IServices;
+using AutoTallerManager.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
 
-namespace AutoTallerManager.API.Controllers;
-
-[ApiController]
-[Route("api/[controller]")]
-public class ClientesController : ControllerBase
+namespace AutoTallerManager.API.Controllers
 {
-    private readonly IClienteService _clienteService;
-
-    public ClientesController(IClienteService clienteService)
+    [ApiController]
+    [Route("api/[controller]")]
+    public class ClientesController : ControllerBase
     {
-        _clienteService = clienteService;
-    }
+        private readonly IClienteService _clienteService;
 
-    [HttpGet]
-    public async Task<ActionResult<PagedResponseDto<ClienteDto>>> Get(
-        [FromQuery] int pageNumber = 1, 
-        [FromQuery] int pageSize = 10,
-        [FromQuery] string? search = null)
-    {
-        var clientes = await _clienteService.GetPagedAsync(pageNumber, pageSize, search);
-        
-        // Agregar headers para información de paginación
-        Response.Headers.Append("X-Total-Count", clientes.TotalRecords.ToString());
-        Response.Headers.Append("X-Total-Pages", clientes.TotalPages.ToString());
-        
-        return Ok(clientes);
-    }
+        public ClientesController(IClienteService clienteService)
+        {
+            _clienteService = clienteService;
+        }
 
-    [HttpGet("{id}")]
-    public async Task<ActionResult<ClienteDto>> Get(int id)
-    {
-        var cliente = await _clienteService.GetByIdAsync(id);
-        return Ok(cliente);
-    }
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<Cliente>>> GetClientes()
+        {
+            var clientes = await _clienteService.GetAllClientesAsync();
+            return Ok(clientes);
+        }
 
-    [HttpPost]
-    public async Task<ActionResult<ClienteDto>> Post([FromBody] CreateClienteDto createDto)
-    {
-        var cliente = await _clienteService.CreateAsync(createDto);
-        return CreatedAtAction(nameof(Get), new { id = cliente.Id }, cliente);
-    }
+        [HttpGet("{id}")]
+        public async Task<ActionResult<Cliente>> GetCliente(int id)
+        {
+            var cliente = await _clienteService.GetClienteByIdAsync(id);
+            if (cliente == null)
+                return NotFound();
+            
+            return Ok(cliente);
+        }
 
-    [HttpPut("{id}")]
-    public async Task<IActionResult> Put(int id, [FromBody] UpdateClienteDto updateDto)
-    {
-        await _clienteService.UpdateAsync(id, updateDto);
-        return NoContent();
-    }
+        [HttpPost]
+        public async Task<ActionResult<Cliente>> CreateCliente(Cliente cliente)
+        {
+            var createdCliente = await _clienteService.CreateClienteAsync(cliente);
+            return CreatedAtAction(nameof(GetCliente), new { id = createdCliente.Id }, createdCliente);
+        }
 
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        await _clienteService.DeleteAsync(id);
-        return NoContent();
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateCliente(int id, Cliente cliente)
+        {
+            if (id != cliente.Id)
+                return BadRequest();
+            
+            await _clienteService.UpdateClienteAsync(cliente);
+            return NoContent();
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteCliente(int id)
+        {
+            await _clienteService.DeleteClienteAsync(id);
+            return NoContent();
+        }
     }
 }

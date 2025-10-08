@@ -1,63 +1,59 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoTallerManager.Application.DTOs;
-using AutoTallerManager.Application.Interfaces.Services;
+using AutoTallerManager.Application.Interfaces.IServices;
+using AutoTallerManager.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
 
-namespace AutoTallerManager.API.Controllers;
-
-[ApiController]
-[Route("api/[controller]")]
-public class OrdenesServicioController : ControllerBase
+namespace AutoTallerManager.API.Controllers
 {
-    private readonly IOrdenServicioService _ordenServicioService;
-
-    public OrdenesServicioController(IOrdenServicioService ordenServicioService)
+    [ApiController]
+    [Route("api/[controller]")]
+    public class OrdenesServicioController : ControllerBase
     {
-        _ordenServicioService = ordenServicioService;
-    }
+        private readonly IOrdenServicioService _ordenServicioService;
 
-    [HttpGet]
-    public async Task<ActionResult<IEnumerable<OrdenServicioDto>>> Get()
-    {
-        var ordenes = await _ordenServicioService.GetAllAsync();
-        return Ok(ordenes);
-    }
+        public OrdenesServicioController(IOrdenServicioService ordenServicioService)
+        {
+            _ordenServicioService = ordenServicioService;
+        }
 
-    [HttpGet("{id}")]
-    public async Task<ActionResult<OrdenServicioDto>> Get(int id)
-    {
-        var orden = await _ordenServicioService.GetByIdAsync(id);
-        return Ok(orden);
-    }
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<OrdenServicio>>> GetOrdenesServicio()
+        {
+            var ordenes = await _ordenServicioService.GetAllOrdenesServicioAsync();
+            return Ok(ordenes);
+        }
 
-    [HttpPost]
-    public async Task<ActionResult<OrdenServicioDto>> Post([FromBody] CreateOrdenServicioDto createDto)
-    {
-        var orden = await _ordenServicioService.CreateAsync(createDto);
-        return CreatedAtAction(nameof(Get), new { id = orden.Id }, orden);
-    }
+        [HttpGet("{id}")]
+        public async Task<ActionResult<OrdenServicio>> GetOrdenServicio(int id)
+        {
+            var orden = await _ordenServicioService.GetOrdenServicioByIdAsync(id);
+            if (orden == null)
+                return NotFound();
+            
+            return Ok(orden);
+        }
 
-    [HttpPut("{id}")]
-    public async Task<IActionResult> Put(int id, [FromBody] UpdateOrdenServicioDto updateDto)
-    {
-        await _ordenServicioService.UpdateAsync(id, updateDto);
-        return NoContent();
-    }
+        [HttpPost]
+        public async Task<ActionResult<OrdenServicio>> CreateOrdenServicio(OrdenServicio ordenServicio)
+        {
+            var createdOrden = await _ordenServicioService.CreateOrdenServicioAsync(ordenServicio);
+            return CreatedAtAction(nameof(GetOrdenServicio), new { id = createdOrden.Id }, createdOrden);
+        }
 
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        await _ordenServicioService.DeleteAsync(id);
-        return NoContent();
-    }
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateOrdenServicio(int id, OrdenServicio ordenServicio)
+        {
+            if (id != ordenServicio.Id)
+                return BadRequest();
+            
+            await _ordenServicioService.UpdateOrdenServicioAsync(ordenServicio);
+            return NoContent();
+        }
 
-    [HttpPost("{id}/generar-factura")]
-    public async Task<ActionResult<FacturaDto>> GenerarFactura(int id)
-    {
-        var factura = await _ordenServicioService.GenerarFacturaAsync(id);
-        return Ok(factura);
+        [HttpPatch("{id}/estado")]
+        public async Task<IActionResult> UpdateEstado(int id, [FromBody] string estado)
+        {
+            await _ordenServicioService.UpdateEstadoOrdenAsync(id, estado);
+            return NoContent();
+        }
     }
 }

@@ -1,71 +1,83 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoTallerManager.Application.Interfaces;
 using AutoTallerManager.Application.Interfaces.Repositories;
-using AutoTallerManager.Domain.Entities;
 using AutoTallerManager.Infrastructure.Data;
-using AutoTallerManager.Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore.Storage;
 
-namespace AutoTallerManager.Infrastructure;
-
-public class UnitOfWork : IUnitOfWork
+namespace AutoTallerManager.Infrastructure.Repositories
 {
-    private readonly AutoTallerDbContext _context;
-    private bool _disposed = false;
-
-    private IGenericRepository<Cliente>? _clienteRepository;
-    private IGenericRepository<Vehiculo>? _vehiculoRepository;
-    private IGenericRepository<OrdenServicio>? _ordenServicioRepository;
-    private IGenericRepository<Repuesto>? _repuestoRepository;
-    private IGenericRepository<DetalleOrden>? _detalleOrdenRepository;
-    private IGenericRepository<Factura>? _facturaRepository;
-    private IGenericRepository<Usuario>? _usuarioRepository;
-
-    public UnitOfWork(AutoTallerDbContext context)
+    public class UnitOfWork : IUnitOfWork
     {
-        _context = context;
-    }
+        private readonly AutoTallerDbContext _dbContext;
+        private IDbContextTransaction? _transaction;
+        private bool _disposed = false;
 
-    public IGenericRepository<Cliente> ClienteRepository =>
-        _clienteRepository ??= new GenericRepository<Cliente>(_context);
-
-    public IGenericRepository<Vehiculo> VehiculoRepository =>
-        _vehiculoRepository ??= new GenericRepository<Vehiculo>(_context);
-
-    public IGenericRepository<OrdenServicio> OrdenServicioRepository =>
-        _ordenServicioRepository ??= new GenericRepository<OrdenServicio>(_context);
-
-    public IGenericRepository<Repuesto> RepuestoRepository =>
-        _repuestoRepository ??= new GenericRepository<Repuesto>(_context);
-
-    public IGenericRepository<DetalleOrden> DetalleOrdenRepository =>
-        _detalleOrdenRepository ??= new GenericRepository<DetalleOrden>(_context);
-
-    public IGenericRepository<Factura> FacturaRepository =>
-        _facturaRepository ??= new GenericRepository<Factura>(_context);
-
-    public IGenericRepository<Usuario> UsuarioRepository =>
-        _usuarioRepository ??= new GenericRepository<Usuario>(_context);
-
-    public async Task<int> CommitAsync()
-    {
-        return await _context.SaveChangesAsync();
-    }
-
-    public void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    protected virtual void Dispose(bool disposing)
-    {
-        if (!_disposed && disposing)
+        public UnitOfWork(AutoTallerDbContext dbContext)
         {
-            _context.Dispose();
+            _dbContext = dbContext;
         }
-        _disposed = true;
+
+        public IGenericRepository<T> Repository<T>() where T : class
+        {
+            return new GenericRepository<T>(_dbContext);
+        }
+
+        public async Task<int> CommitAsync()
+        {
+            if (_transaction != null)
+            {
+                try
+                {
+                    var result = await _dbContext.SaveChangesAsync();
+                    await _transaction.CommitAsync();
+                    return result;
+                }
+                catch
+                {
+                    await _transaction.RollbackAsync();
+                    throw;
+                }
+                finally
+                {
+                    _transaction?.Dispose();
+                    _transaction = null;
+                }
+            }
+            else
+            {
+                return await _dbContext.SaveChangesAsync();
+            }
+        }
+
+        public async Task RollbackAsync()
+        {
+            if (_transaction != null)
+            {
+                await _transaction.RollbackAsync();
+                _transaction?.Dispose();
+                _transaction = null;
+            }
+        }
+
+        public void BeginTransaction()
+        {
+            _transaction = _dbContext.Database.BeginTransaction();
+        }
+
+        protected virtual void Dispose(bool disposing)
+        {
+            if (!_disposed)
+            {
+                if (disposing)
+                {
+                    _transaction?.Dispose();
+                }
+                _disposed = true;
+            }
+        }
+
+        public void Dispose()
+        {
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
     }
 }

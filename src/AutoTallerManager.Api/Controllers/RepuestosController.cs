@@ -1,63 +1,66 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoTallerManager.Application.DTOs;
-using AutoTallerManager.Application.Interfaces.Services;
+using AutoTallerManager.Application.Interfaces.IServices;
+using AutoTallerManager.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
 
-namespace AutoTallerManager.API.Controllers;
-
-[ApiController]
-[Route("api/[controller]")]
-public class RepuestosController : ControllerBase
+namespace AutoTallerManager.API.Controllers
 {
-    private readonly IRepuestoService _repuestoService;
-
-    public RepuestosController(IRepuestoService repuestoService)
+    [ApiController]
+    [Route("api/[controller]")]
+    public class RepuestosController : ControllerBase
     {
-        _repuestoService = repuestoService;
-    }
+        private readonly IRepuestoService _repuestoService;
 
-    [HttpGet]
-    public async Task<ActionResult<IEnumerable<RepuestoDto>>> Get()
-    {
-        var repuestos = await _repuestoService.GetAllAsync();
-        return Ok(repuestos);
-    }
+        public RepuestosController(IRepuestoService repuestoService)
+        {
+            _repuestoService = repuestoService;
+        }
 
-    [HttpGet("{id}")]
-    public async Task<ActionResult<RepuestoDto>> Get(int id)
-    {
-        var repuesto = await _repuestoService.GetByIdAsync(id);
-        return Ok(repuesto);
-    }
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<Repuesto>>> GetRepuestos()
+        {
+            var repuestos = await _repuestoService.GetAllRepuestosAsync();
+            return Ok(repuestos);
+        }
 
-    [HttpGet("stock-bajo")]
-    public async Task<ActionResult<IEnumerable<RepuestoDto>>> GetStockBajo()
-    {
-        var repuestos = await _repuestoService.GetStockBajoAsync();
-        return Ok(repuestos);
-    }
+        [HttpGet("{id}")]
+        public async Task<ActionResult<Repuesto>> GetRepuesto(int id)
+        {
+            var repuesto = await _repuestoService.GetRepuestoByIdAsync(id);
+            if (repuesto == null)
+                return NotFound();
+            
+            return Ok(repuesto);
+        }
 
-    [HttpPost]
-    public async Task<ActionResult<RepuestoDto>> Post([FromBody] CreateRepuestoDto createDto)
-    {
-        var repuesto = await _repuestoService.CreateAsync(createDto);
-        return CreatedAtAction(nameof(Get), new { id = repuesto.Id }, repuesto);
-    }
+        [HttpPost]
+        public async Task<ActionResult<Repuesto>> CreateRepuesto(Repuesto repuesto)
+        {
+            var createdRepuesto = await _repuestoService.CreateRepuestoAsync(repuesto);
+            return CreatedAtAction(nameof(GetRepuesto), new { id = createdRepuesto.Id }, createdRepuesto);
+        }
 
-    [HttpPut("{id}")]
-    public async Task<IActionResult> Put(int id, [FromBody] UpdateRepuestoDto updateDto)
-    {
-        await _repuestoService.UpdateAsync(id, updateDto);
-        return NoContent();
-    }
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateRepuesto(int id, Repuesto repuesto)
+        {
+            if (id != repuesto.Id)
+                return BadRequest();
+            
+            await _repuestoService.UpdateRepuestoAsync(repuesto);
+            return NoContent();
+        }
 
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        await _repuestoService.DeleteAsync(id);
-        return NoContent();
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteRepuesto(int id)
+        {
+            await _repuestoService.DeleteRepuestoAsync(id);
+            return NoContent();
+        }
+
+        [HttpPatch("{id}/stock")]
+        public async Task<IActionResult> UpdateStock(int id, [FromBody] int cantidad)
+        {
+            await _repuestoService.UpdateStockRepuestoAsync(id, cantidad);
+            return NoContent();
+        }
     }
 }

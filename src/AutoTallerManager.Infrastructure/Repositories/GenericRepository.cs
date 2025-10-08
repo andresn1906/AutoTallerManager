@@ -1,82 +1,58 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using System.Linq.Expressions;
 using AutoTallerManager.Application.Interfaces.Repositories;
-using AutoTallerManager.Domain.Common;
 using AutoTallerManager.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace AutoTallerManager.Infrastructure.Repositories;
-
-public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
+namespace AutoTallerManager.Infrastructure.Repositories
 {
-    protected readonly AutoTallerDbContext _context;
-
-    public GenericRepository(AutoTallerDbContext context)
+    public class GenericRepository<T> : IGenericRepository<T> where T : class
     {
-        _context = context;
-    }
+        protected readonly AutoTallerDbContext _dbContext;
 
-    public async Task<T?> GetByIdAsync(int id)
-    {
-        return await _context.Set<T>().FindAsync(id);
-    }
+        public GenericRepository(AutoTallerDbContext dbContext)
+        {
+            _dbContext = dbContext;
+        }
 
-    public async Task<IReadOnlyList<T>> GetAllAsync()
-    {
-        return await _context.Set<T>().ToListAsync();
-    }
+        public virtual async Task<T?> GetByIdAsync(int id)
+        {
+            return await _dbContext.Set<T>().FindAsync(id);
+        }
 
-    public async Task<IReadOnlyList<T>> GetAsync(Expression<Func<T, bool>> predicate)
-    {
-        return await _context.Set<T>().Where(predicate).ToListAsync();
-    }
+        public virtual async Task<IReadOnlyList<T>> GetAllAsync()
+        {
+            return await _dbContext.Set<T>().ToListAsync();
+        }
 
-    public async Task<IReadOnlyList<T>> GetPagedAsync(int pageNumber, int pageSize)
-    {
-        return await _context.Set<T>()
-            .Skip((pageNumber - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
-    }
+        public virtual async Task<IReadOnlyList<T>> GetPagedReponseAsync(int pageNumber, int pageSize)
+        {
+            return await _dbContext.Set<T>()
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .AsNoTracking()
+                .ToListAsync();
+        }
 
-    public async Task<IReadOnlyList<T>> GetPagedAsync(Expression<Func<T, bool>> predicate, int pageNumber, int pageSize)
-    {
-        return await _context.Set<T>()
-            .Where(predicate)
-            .Skip((pageNumber - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
-    }
+        public virtual async Task<T> AddAsync(T entity)
+        {
+            await _dbContext.Set<T>().AddAsync(entity);
+            return entity;
+        }
 
-    public async Task<int> CountAsync()
-    {
-        return await _context.Set<T>().CountAsync();
-    }
+        public virtual async Task UpdateAsync(T entity)
+        {
+            _dbContext.Entry(entity).State = EntityState.Modified;
+            await Task.CompletedTask;
+        }
 
-    public async Task<int> CountAsync(Expression<Func<T, bool>> predicate)
-    {
-        return await _context.Set<T>().Where(predicate).CountAsync();
-    }
+        public virtual async Task DeleteAsync(T entity)
+        {
+            _dbContext.Set<T>().Remove(entity);
+            await Task.CompletedTask;
+        }
 
-    public async Task<T> AddAsync(T entity)
-    {
-        _context.Set<T>().Add(entity);
-        await _context.SaveChangesAsync();
-        return entity;
-    }
-
-    public async Task UpdateAsync(T entity)
-    {
-        _context.Entry(entity).State = EntityState.Modified;
-        await _context.SaveChangesAsync();
-    }
-
-    public async Task DeleteAsync(T entity)
-    {
-        _context.Set<T>().Remove(entity);
-        await _context.SaveChangesAsync();
+        public virtual async Task<int> CountAsync()
+        {
+            return await _dbContext.Set<T>().CountAsync();
+        }
     }
 }

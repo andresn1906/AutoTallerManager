@@ -1,17 +1,14 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoTallerManager.Application.DTOs;
+using AutoTallerManager.Domain.Entities;
 
-namespace AutoTallerManager.Application.Interfaces.Services;
-
-public interface IRepuestoService
+namespace AutoTallerManager.Application.Interfaces.IServices
 {
-    Task<RepuestoDto> GetByIdAsync(int id);
-    Task<IEnumerable<RepuestoDto>> GetAllAsync();
-    Task<RepuestoDto> CreateAsync(CreateRepuestoDto createDto);
-    Task UpdateAsync(int id, UpdateRepuestoDto updateDto);
-    Task DeleteAsync(int id);
-    Task<IEnumerable<RepuestoDto>> GetStockBajoAsync();
+    public interface IRepuestoService
+    {
+        Task<Repuesto> CreateRepuestoAsync(Repuesto repuesto);
+        Task<Repuesto?> GetRepuestoByIdAsync(int id);
+        Task<IEnumerable<Repuesto>> GetAllRepuestosAsync();
+        Task UpdateRepuestoAsync(Repuesto repuesto);
+        Task UpdateStockRepuestoAsync(int id, int cantidad);
+        Task DeleteRepuestoAsync(int id);
+    }
 }

@@ -1,109 +1,57 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
-using AutoTallerManager.Application.DTOs;
-using AutoTallerManager.Application.Interfaces;
-using AutoTallerManager.Application.Interfaces.Services;
+using AutoTallerManager.Application.Interfaces.Repositories;
+using AutoTallerManager.Application.Interfaces.IServices;
 using AutoTallerManager.Domain.Entities;
-using AutoTallerManager.Domain.Enums;
 using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 
-namespace AutoTallerManager.Application.Services;
-
-public class AuthService : IAuthService
+namespace AutoTallerManager.Infrastructure.Services
 {
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
-    private readonly IConfiguration _configuration;
-
-    public AuthService(IUnitOfWork unitOfWork, IMapper mapper, IConfiguration configuration)
+    public class AuthService : IAuthService
     {
-        _unitOfWork = unitOfWork;
-        _mapper = mapper;
-        _configuration = configuration;
-    }
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IConfiguration _configuration;
 
-    public async Task<LoginResponseDto> LoginAsync(LoginDto loginDto)
-    {
-        var usuario = (await _unitOfWork.UsuarioRepository.GetAsync(u => u.Email == loginDto.Email)).FirstOrDefault();
-        
-        if (usuario == null || !VerifyPassword(loginDto.Password, usuario.PasswordHash))
+        public AuthService(IUnitOfWork unitOfWork, IConfiguration configuration)
         {
-            throw new UnauthorizedAccessException("Credenciales inválidas");
+            _unitOfWork = unitOfWork;
+            _configuration = configuration;
         }
 
-        var token = GenerateJwtToken(usuario);
-        
-        return new LoginResponseDto
+        public async Task<string> LoginAsync(string email, string password)
         {
-            Token = token,
-            Usuario = _mapper.Map<UsuarioDto>(usuario),
-            Expira = DateTime.UtcNow.AddHours(2)
-        };
-    }
+            var usuario = await _unitOfWork.Repository<Usuario>().GetAllAsync();
+            var user = usuario.FirstOrDefault(u => u.Correo == email);
+            
+            if (user == null)
+                throw new Exception("Usuario no encontrado");
 
-    public async Task<UsuarioDto> RegisterAsync(CreateUsuarioDto createDto)
-    {
-        var usuarioExistente = (await _unitOfWork.UsuarioRepository.GetAsync(u => u.Email == createDto.Email)).FirstOrDefault();
-        if (usuarioExistente != null)
-        {
-            throw new InvalidOperationException("El usuario ya existe");
+            // En una aplicación real, aquí verificarías el hash de la contraseña
+            if (user.PasswordHash != HashPassword(password))
+                throw new Exception("Contraseña incorrecta");
+
+            // En una aplicación real, aquí generarías un JWT token
+            return "token_simulado_" + user.Id;
         }
 
-        var usuario = _mapper.Map<Usuario>(createDto);
-        usuario.PasswordHash = HashPassword(createDto.Password);
-        
-        if (!Enum.TryParse<RolUsuario>(createDto.Rol, out var rol))
+        public async Task<bool> RegisterAsync(string nombre, string email, string password, string rol)
         {
-            rol = RolUsuario.Recepcionista;
+            var usuario = new Usuario
+            {
+                Nombre = nombre,
+                Correo = email,
+                PasswordHash = HashPassword(password),
+                Rol = rol
+            };
+
+            await _unitOfWork.Repository<Usuario>().AddAsync(usuario);
+            await _unitOfWork.CommitAsync();
+            
+            return true;
         }
-        usuario.Rol = rol;
 
-        var usuarioCreado = await _unitOfWork.UsuarioRepository.AddAsync(usuario);
-        await _unitOfWork.CommitAsync();
-
-        return _mapper.Map<UsuarioDto>(usuarioCreado);
-    }
-
-    private string GenerateJwtToken(Usuario usuario)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["JWT:Key"]!));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-        var claims = new[]
+        private string HashPassword(string password)
         {
-            new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-            new Claim(ClaimTypes.Email, usuario.Email),
-            new Claim(ClaimTypes.Role, usuario.Rol.ToString()),
-            new Claim(ClaimTypes.Name, usuario.Nombre)
-        };
-
-        var token = new JwtSecurityToken(
-            issuer: _configuration["JWT:Issuer"],
-            audience: _configuration["JWT:Audience"],
-            claims: claims,
-            expires: DateTime.UtcNow.AddHours(2),
-            signingCredentials: credentials
-        );
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
-    }
-
-    private string HashPassword(string password)
-    {
-        // En producción usar BCrypt o similar
-        return Convert.ToBase64String(Encoding.UTF8.GetBytes(password));
-    }
-
-    private bool VerifyPassword(string password, string storedHash)
-    {
-        var hashedPassword = Convert.ToBase64String(Encoding.UTF8.GetBytes(password));
-        return storedHash == hashedPassword;
+            // En una aplicación real, usa BCrypt o similar
+            return Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(password));
+        }
     }
 }

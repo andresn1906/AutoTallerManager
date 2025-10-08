@@ -1,54 +1,40 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using AutoMapper;
-using AutoTallerManager.Application.DTOs;
 using AutoTallerManager.Domain.Entities;
+using AutoTallerManager.Application.DTOs;
 
-namespace AutoTallerManager.Application.Common;
-
-public class MappingProfiles : Profile
+namespace AutoTallerManager.Application.Common
 {
-    public MappingProfiles()
+    public class MappingProfiles : Profile
     {
-        CreateMap<Cliente, ClienteDto>()
-            .ForMember(d => d.TotalVehiculos, o => o.MapFrom(s => s.Vehiculos.Count));
-        
-        CreateMap<CreateClienteDto, Cliente>();
-        CreateMap<UpdateClienteDto, Cliente>();
+        public MappingProfiles()
+        {
+            // Mapeo de OrdenServicio a OrdenServicioDto
+            CreateMap<OrdenServicio, OrdenServicioDto>()
+                .ForMember(dest => dest.VehiculoInfo, opt => opt.MapFrom(src => 
+                    $"{src.Vehiculo.Marca} {src.Vehiculo.Modelo} ({src.Vehiculo.Ano})"))
+                .ForMember(dest => dest.MecanicoNombre, opt => opt.MapFrom(src => src.Mecanico.Nombre))
+                .ForMember(dest => dest.Total, opt => opt.MapFrom(src => src.Total));
 
-        CreateMap<Vehiculo, VehiculoDto>()
-            .ForMember(d => d.ClienteNombre, o => o.MapFrom(s => s.Cliente.Nombre));
-        
-        CreateMap<CreateVehiculoDto, Vehiculo>();
+            // Mapeo de Cliente a ClienteDto
+            CreateMap<Cliente, ClienteDto>()
+                .ForMember(dest => dest.TotalVehiculos, opt => opt.MapFrom(src => src.Vehiculos.Count));
 
-        CreateMap<OrdenServicio, OrdenServicioDto>()
-            .ForMember(d => d.Estado, o => o.MapFrom(s => s.Estado.ToString()))
-            .ForMember(d => d.Total, o => o.MapFrom(s => s.CalcularTotal()))
-            .ForMember(d => d.VehiculoInfo, o => o.MapFrom(s => 
-                $"{s.Vehiculo.Marca} {s.Vehiculo.Modelo} ({s.Vehiculo.Ano})"))
-            .ForMember(d => d.MecanicoNombre, o => o.MapFrom(s => s.Mecanico.Nombre))
-            .ForMember(d => d.ClienteNombre, o => o.MapFrom(s => s.Vehiculo.Cliente.Nombre));
-        
-        CreateMap<CreateOrdenServicioDto, OrdenServicio>();
-        CreateMap<UpdateOrdenServicioDto, OrdenServicio>();
+            // Mapeo de Vehiculo a VehiculoDto
+            CreateMap<Vehiculo, VehiculoDto>()
+                .ForMember(dest => dest.ClienteNombre, opt => opt.MapFrom(src => src.Cliente.Nombre));
 
-        CreateMap<DetalleOrden, DetalleOrdenDto>()
-            .ForMember(d => d.RepuestoDescripcion, o => o.MapFrom(s => s.Repuesto.Descripcion))
-            .ForMember(d => d.RepuestoCodigo, o => o.MapFrom(s => s.Repuesto.Codigo));
-        
-        CreateMap<CreateDetalleOrdenDto, DetalleOrden>();
+            // Mapeo de Repuesto a RepuestoDto
+            CreateMap<Repuesto, RepuestoDto>();
 
-        CreateMap<Repuesto, RepuestoDto>();
-        CreateMap<CreateRepuestoDto, Repuesto>();
-        CreateMap<UpdateRepuestoDto, Repuesto>();
+            // Mapeo de DetalleOrden a DetalleOrdenDto
+            CreateMap<DetalleOrden, DetalleOrdenDto>()
+                .ForMember(dest => dest.RepuestoDescripcion, opt => opt.MapFrom(src => src.Repuesto.Descripcion));
 
-        CreateMap<Factura, FacturaDto>();
+            // Mapeo de Factura a FacturaDto
+            CreateMap<Factura, FacturaDto>();
 
-        CreateMap<Usuario, UsuarioDto>()
-            .ForMember(d => d.Rol, o => o.MapFrom(s => s.Rol.ToString()));
-        
-        CreateMap<CreateUsuarioDto, Usuario>();
+            // Mapeo de Usuario a UsuarioDto
+            CreateMap<Usuario, UsuarioDto>();
+        }
     }
 }
