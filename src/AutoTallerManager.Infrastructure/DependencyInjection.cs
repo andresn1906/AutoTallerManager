@@ -8,13 +8,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AutoTallerManager.Infrastructure;
 
-public static class DependencyInjection
+public static class DependencyInjection  // Este se mantiene igual
 {
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
         services.AddDbContext<AutoTallerDbContext>(options =>
-            options.UseSqlServer(connectionString));
+            options.UseInMemoryDatabase("AutoTallerDB"));
 
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();

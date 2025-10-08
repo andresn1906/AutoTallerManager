@@ -12,8 +12,10 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
-        // Services
+        services.AddAutoMapper(typeof(DependencyInjection));
+        
         services.AddScoped<IOrdenServicioService, OrdenServicioService>();
+        services.AddScoped<IRepuestoService, RepuestoService>();
         
         return services;
     }

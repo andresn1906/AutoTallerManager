@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+
 namespace AutoTallerManager.Application.DTOs;
 
 public class FacturaDto
@@ -13,4 +14,8 @@ public class FacturaDto
     public decimal Impuestos { get; set; }
     public decimal Total { get; set; }
     public int OrdenServicioId { get; set; }
+    
+    // Info adicional
+    public string? ClienteNombre { get; set; }
+    public string? VehiculoInfo { get; set; }
 }

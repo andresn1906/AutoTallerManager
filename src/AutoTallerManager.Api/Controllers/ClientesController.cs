@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AutoTallerManager.Application.DTOs;
-using AutoTallerManager.Application.Interfaces;
-using AutoTallerManager.Domain.Entities;
+using AutoTallerManager.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AutoTallerManager.API.Controllers;
@@ -13,112 +12,53 @@ namespace AutoTallerManager.API.Controllers;
 [Route("api/[controller]")]
 public class ClientesController : ControllerBase
 {
-    private readonly IUnitOfWork _unitOfWork;
+    private readonly IClienteService _clienteService;
 
-    public ClientesController(IUnitOfWork unitOfWork)
+    public ClientesController(IClienteService clienteService)
     {
-        _unitOfWork = unitOfWork;
+        _clienteService = clienteService;
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<ClienteDto>>> Get()
+    public async Task<ActionResult<PagedResponseDto<ClienteDto>>> Get(
+        [FromQuery] int pageNumber = 1, 
+        [FromQuery] int pageSize = 10,
+        [FromQuery] string? search = null)
     {
-        var clientes = await _unitOfWork.ClienteRepository.GetAllAsync();
-        var clientesDto = clientes.Select(c => new ClienteDto
-        {
-            Id = c.Id,
-            Nombre = c.Nombre,
-            Telefono = c.Telefono,
-            Email = c.Email,
-            FechaCreacion = c.FechaCreacion,
-            TotalVehiculos = c.Vehiculos.Count
-        });
-
-        return Ok(clientesDto);
+        var clientes = await _clienteService.GetPagedAsync(pageNumber, pageSize, search);
+        
+        // Agregar headers para información de paginación
+        Response.Headers.Append("X-Total-Count", clientes.TotalRecords.ToString());
+        Response.Headers.Append("X-Total-Pages", clientes.TotalPages.ToString());
+        
+        return Ok(clientes);
     }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<ClienteDto>> Get(int id)
     {
-        var cliente = await _unitOfWork.ClienteRepository.GetByIdAsync(id);
-        if (cliente == null)
-        {
-            return NotFound();
-        }
-
-        var clienteDto = new ClienteDto
-        {
-            Id = cliente.Id,
-            Nombre = cliente.Nombre,
-            Telefono = cliente.Telefono,
-            Email = cliente.Email,
-            FechaCreacion = cliente.FechaCreacion,
-            TotalVehiculos = cliente.Vehiculos.Count
-        };
-
-        return Ok(clienteDto);
+        var cliente = await _clienteService.GetByIdAsync(id);
+        return Ok(cliente);
     }
 
     [HttpPost]
     public async Task<ActionResult<ClienteDto>> Post([FromBody] CreateClienteDto createDto)
     {
-        var cliente = new Cliente
-        {
-            Nombre = createDto.Nombre,
-            Telefono = createDto.Telefono,
-            Email = createDto.Email,
-            FechaCreacion = DateTime.UtcNow
-        };
-
-        var clienteCreado = await _unitOfWork.ClienteRepository.AddAsync(cliente);
-        
-        var clienteDto = new ClienteDto
-        {
-            Id = clienteCreado.Id,
-            Nombre = clienteCreado.Nombre,
-            Telefono = clienteCreado.Telefono,
-            Email = clienteCreado.Email,
-            FechaCreacion = clienteCreado.FechaCreacion,
-            TotalVehiculos = 0
-        };
-
-        return CreatedAtAction(nameof(Get), new { id = clienteDto.Id }, clienteDto);
+        var cliente = await _clienteService.CreateAsync(createDto);
+        return CreatedAtAction(nameof(Get), new { id = cliente.Id }, cliente);
     }
 
     [HttpPut("{id}")]
     public async Task<IActionResult> Put(int id, [FromBody] UpdateClienteDto updateDto)
     {
-        var cliente = await _unitOfWork.ClienteRepository.GetByIdAsync(id);
-        if (cliente == null)
-        {
-            return NotFound();
-        }
-
-        if (!string.IsNullOrEmpty(updateDto.Nombre))
-            cliente.Nombre = updateDto.Nombre;
-        
-        if (!string.IsNullOrEmpty(updateDto.Telefono))
-            cliente.Telefono = updateDto.Telefono;
-        
-        if (!string.IsNullOrEmpty(updateDto.Email))
-            cliente.Email = updateDto.Email;
-
-        cliente.FechaModificacion = DateTime.UtcNow;
-
-        await _unitOfWork.ClienteRepository.UpdateAsync(cliente);
+        await _clienteService.UpdateAsync(id, updateDto);
         return NoContent();
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
-        var cliente = await _unitOfWork.ClienteRepository.GetByIdAsync(id);
-        if (cliente == null)
-        {
-            return NotFound();
-        }
-
-        await _unitOfWork.ClienteRepository.DeleteAsync(cliente);
+        await _clienteService.DeleteAsync(id);
         return NoContent();
     }
 }

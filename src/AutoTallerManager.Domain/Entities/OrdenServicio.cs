@@ -21,14 +21,33 @@ public class OrdenServicio : BaseEntity
     public int UsuarioMecanicoId { get; set; }
     
     public virtual Vehiculo Vehiculo { get; set; } = null!;
+    public virtual Usuario Mecanico { get; set; } = null!;
+    public virtual ICollection<DetalleOrden> DetallesOrden { get; set; } = new List<DetalleOrden>();
+    public virtual Factura? Factura { get; set; }
 
     public bool PuedeSerCancelada()
     {
         return Estado == EstadoOrden.Pendiente || Estado == EstadoOrden.EnProceso;
     }
     
+    public bool TieneOrdenActivaSimultanea()
+    {
+        return false; 
+    }
+    
     public decimal CalcularTotal()
     {
-        return CostoManoObra;
+        return CostoManoObra + (DetallesOrden?.Sum(d => d.Cantidad * d.PrecioUnitario) ?? 0);
+    }
+    
+    public DateTime CalcularFechaEstimada()
+    {
+        return TipoServicio.ToLower() switch
+        {
+            "mantenimiento preventivo" => FechaIngreso.AddDays(1),
+            "reparación" => FechaIngreso.AddDays(3),
+            "diagnóstico" => FechaIngreso.AddDays(1),
+            _ => FechaIngreso.AddDays(2)
+        };
     }
 }

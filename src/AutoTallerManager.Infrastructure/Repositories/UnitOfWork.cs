@@ -15,16 +15,18 @@ public class UnitOfWork : IUnitOfWork
     private readonly AutoTallerDbContext _context;
     private bool _disposed = false;
 
+    private IGenericRepository<Cliente>? _clienteRepository;
+    private IGenericRepository<Vehiculo>? _vehiculoRepository;
+    private IGenericRepository<OrdenServicio>? _ordenServicioRepository;
+    private IGenericRepository<Repuesto>? _repuestoRepository;
+    private IGenericRepository<DetalleOrden>? _detalleOrdenRepository;
+    private IGenericRepository<Factura>? _facturaRepository;
+    private IGenericRepository<Usuario>? _usuarioRepository;
+
     public UnitOfWork(AutoTallerDbContext context)
     {
         _context = context;
     }
-
-    // Repositories
-    private IGenericRepository<Cliente> _clienteRepository;
-    private IGenericRepository<Vehiculo> _vehiculoRepository;
-    private IGenericRepository<OrdenServicio> _ordenServicioRepository;
-    private IGenericRepository<Repuesto> _repuestoRepository;
 
     public IGenericRepository<Cliente> ClienteRepository =>
         _clienteRepository ??= new GenericRepository<Cliente>(_context);
@@ -37,6 +39,15 @@ public class UnitOfWork : IUnitOfWork
 
     public IGenericRepository<Repuesto> RepuestoRepository =>
         _repuestoRepository ??= new GenericRepository<Repuesto>(_context);
+
+    public IGenericRepository<DetalleOrden> DetalleOrdenRepository =>
+        _detalleOrdenRepository ??= new GenericRepository<DetalleOrden>(_context);
+
+    public IGenericRepository<Factura> FacturaRepository =>
+        _facturaRepository ??= new GenericRepository<Factura>(_context);
+
+    public IGenericRepository<Usuario> UsuarioRepository =>
+        _usuarioRepository ??= new GenericRepository<Usuario>(_context);
 
     public async Task<int> CommitAsync()
     {

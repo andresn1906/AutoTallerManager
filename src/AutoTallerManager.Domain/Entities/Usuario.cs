@@ -14,6 +14,5 @@ public class Usuario : BaseEntity
     public string PasswordHash { get; set; } = string.Empty;
     public RolUsuario Rol { get; set; }
     
-    // Navigation properties
     public virtual ICollection<OrdenServicio> OrdenesAsignadas { get; set; } = new List<OrdenServicio>();
 }

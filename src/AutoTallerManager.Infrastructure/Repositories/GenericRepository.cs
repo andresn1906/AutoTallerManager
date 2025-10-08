@@ -34,6 +34,33 @@ public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
         return await _context.Set<T>().Where(predicate).ToListAsync();
     }
 
+    public async Task<IReadOnlyList<T>> GetPagedAsync(int pageNumber, int pageSize)
+    {
+        return await _context.Set<T>()
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<T>> GetPagedAsync(Expression<Func<T, bool>> predicate, int pageNumber, int pageSize)
+    {
+        return await _context.Set<T>()
+            .Where(predicate)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+    }
+
+    public async Task<int> CountAsync()
+    {
+        return await _context.Set<T>().CountAsync();
+    }
+
+    public async Task<int> CountAsync(Expression<Func<T, bool>> predicate)
+    {
+        return await _context.Set<T>().Where(predicate).CountAsync();
+    }
+
     public async Task<T> AddAsync(T entity)
     {
         _context.Set<T>().Add(entity);

@@ -13,6 +13,9 @@ public interface IUnitOfWork : IDisposable
     IGenericRepository<Vehiculo> VehiculoRepository { get; }
     IGenericRepository<OrdenServicio> OrdenServicioRepository { get; }
     IGenericRepository<Repuesto> RepuestoRepository { get; }
+    IGenericRepository<DetalleOrden> DetalleOrdenRepository { get; }
+    IGenericRepository<Factura> FacturaRepository { get; }
+    IGenericRepository<Usuario> UsuarioRepository { get; }
     
     Task<int> CommitAsync();
 }
