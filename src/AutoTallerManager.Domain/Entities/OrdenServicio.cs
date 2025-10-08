@@ -21,10 +21,7 @@ public class OrdenServicio : BaseEntity
     public int UsuarioMecanicoId { get; set; }
     
     public virtual Vehiculo Vehiculo { get; set; } = null!;
-    public virtual Usuario Mecanico { get; set; } = null!;
-    public virtual ICollection<DetalleOrden> DetallesOrden { get; set; } = new List<DetalleOrden>();
-    public virtual Factura? Factura { get; set; }
-    
+
     public bool PuedeSerCancelada()
     {
         return Estado == EstadoOrden.Pendiente || Estado == EstadoOrden.EnProceso;
@@ -32,6 +29,6 @@ public class OrdenServicio : BaseEntity
     
     public decimal CalcularTotal()
     {
-        return CostoManoObra + DetallesOrden.Sum(d => d.Cantidad * d.PrecioUnitario);
+        return CostoManoObra;
     }
 }

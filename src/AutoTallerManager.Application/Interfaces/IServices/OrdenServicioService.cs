@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using AutoMapper;
 using AutoTallerManager.Application.DTOs;
 using AutoTallerManager.Application.Interfaces;
 using AutoTallerManager.Application.Interfaces.Services;
@@ -14,52 +13,34 @@ namespace AutoTallerManager.Application.Services;
 public class OrdenServicioService : IOrdenServicioService
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IMapper _mapper;
 
-    public OrdenServicioService(IUnitOfWork unitOfWork, IMapper mapper)
+    public OrdenServicioService(IUnitOfWork unitOfWork)
     {
         _unitOfWork = unitOfWork;
-        _mapper = mapper;
     }
 
     public async Task<OrdenServicioDto> CreateAsync(CreateOrdenServicioDto createDto)
     {
-        // Validar que el vehículo existe
         var vehiculo = await _unitOfWork.VehiculoRepository.GetByIdAsync(createDto.VehiculoId);
         if (vehiculo == null)
             throw new KeyNotFoundException($"Vehículo con ID {createDto.VehiculoId} no encontrado");
 
-        // Validar que el mecánico existe
-        var mecanico = await _unitOfWork.UsuarioRepository.GetByIdAsync(createDto.UsuarioMecanicoId);
-        if (mecanico == null)
-            throw new KeyNotFoundException($"Mecánico con ID {createDto.UsuarioMecanicoId} no encontrado");
-
-        // Validar stock de repuestos
-        foreach (var detalle in createDto.DetallesOrden)
+        var ordenServicio = new OrdenServicio
         {
-            var repuesto = await _unitOfWork.RepuestoRepository.GetByIdAsync(detalle.RepuestoId);
-            if (repuesto == null)
-                throw new KeyNotFoundException($"Repuesto con ID {detalle.RepuestoId} no encontrado");
-            
-            if (repuesto.CantidadStock < detalle.Cantidad)
-                throw new InvalidOperationException($"Stock insuficiente para el repuesto {repuesto.Descripcion}");
-        }
-
-        var ordenServicio = _mapper.Map<OrdenServicio>(createDto);
-        ordenServicio.FechaEstimadaEntrega = CalcularFechaEstimadaEntrega(createDto.TipoServicio);
-
-        // Reservar repuestos del inventario
-        foreach (var detalle in createDto.DetallesOrden)
-        {
-            var repuesto = await _unitOfWork.RepuestoRepository.GetByIdAsync(detalle.RepuestoId);
-            repuesto!.CantidadStock -= detalle.Cantidad;
-            await _unitOfWork.RepuestoRepository.UpdateAsync(repuesto);
-        }
+            FechaIngreso = createDto.FechaIngreso,
+            TipoServicio = createDto.TipoServicio,
+            DescripcionProblema = createDto.DescripcionProblema,
+            CostoManoObra = createDto.CostoManoObra,
+            VehiculoId = createDto.VehiculoId,
+            UsuarioMecanicoId = createDto.UsuarioMecanicoId,
+            FechaEstimadaEntrega = CalcularFechaEstimadaEntrega(createDto.TipoServicio),
+            Estado = EstadoOrden.Pendiente
+        };
 
         var ordenCreada = await _unitOfWork.OrdenServicioRepository.AddAsync(ordenServicio);
         await _unitOfWork.CommitAsync();
 
-        return _mapper.Map<OrdenServicioDto>(ordenCreada);
+        return MapToDto(ordenCreada, vehiculo);
     }
 
     public async Task<OrdenServicioDto> GetByIdAsync(int id)
@@ -68,13 +49,22 @@ public class OrdenServicioService : IOrdenServicioService
         if (orden == null)
             throw new KeyNotFoundException($"Orden de servicio con ID {id} no encontrada");
 
-        return _mapper.Map<OrdenServicioDto>(orden);
+        var vehiculo = await _unitOfWork.VehiculoRepository.GetByIdAsync(orden.VehiculoId);
+        return MapToDto(orden, vehiculo);
     }
 
     public async Task<IEnumerable<OrdenServicioDto>> GetAllAsync()
     {
         var ordenes = await _unitOfWork.OrdenServicioRepository.GetAllAsync();
-        return _mapper.Map<IEnumerable<OrdenServicioDto>>(ordenes);
+        var ordenesDto = new List<OrdenServicioDto>();
+
+        foreach (var orden in ordenes)
+        {
+            var vehiculo = await _unitOfWork.VehiculoRepository.GetByIdAsync(orden.VehiculoId);
+            ordenesDto.Add(MapToDto(orden, vehiculo));
+        }
+
+        return ordenesDto;
     }
 
     public async Task UpdateAsync(int id, UpdateOrdenServicioDto updateDto)
@@ -83,7 +73,18 @@ public class OrdenServicioService : IOrdenServicioService
         if (orden == null)
             throw new KeyNotFoundException($"Orden de servicio con ID {id} no encontrada");
 
-        _mapper.Map(updateDto, orden);
+        if (!string.IsNullOrEmpty(updateDto.TrabajoRealizado))
+            orden.TrabajoRealizado = updateDto.TrabajoRealizado;
+
+        if (updateDto.CostoManoObra.HasValue)
+            orden.CostoManoObra = updateDto.CostoManoObra.Value;
+
+        if (!string.IsNullOrEmpty(updateDto.Estado) && 
+            Enum.TryParse<EstadoOrden>(updateDto.Estado, out var estado))
+        {
+            orden.Estado = estado;
+        }
+
         orden.FechaModificacion = DateTime.UtcNow;
 
         await _unitOfWork.OrdenServicioRepository.UpdateAsync(orden);
@@ -112,23 +113,26 @@ public class OrdenServicioService : IOrdenServicioService
         if (orden.Estado != EstadoOrden.Completada)
             throw new InvalidOperationException("Solo se pueden generar facturas para órdenes completadas");
 
-        var factura = new Factura
-        {
-            OrdenServicioId = ordenServicioId,
-            FechaEmision = DateTime.UtcNow,
-            SubtotalRepuestos = orden.DetallesOrden.Sum(d => d.Cantidad * d.PrecioUnitario),
-            CostoManoObra = orden.CostoManoObra,
-            Impuestos = 0.16m, // 16% IVA
-            Total = orden.CalcularTotal() * 1.16m
-        };
+        var costoManoObra = orden.CostoManoObra;
+        var subtotal = costoManoObra;
+        var impuestos = subtotal * 0.16m;
+        var total = subtotal + impuestos;
 
         orden.Estado = EstadoOrden.Facturada;
-        
-        var facturaCreada = await _unitOfWork.FacturaRepository.AddAsync(factura);
+        orden.FechaModificacion = DateTime.UtcNow;
+
         await _unitOfWork.OrdenServicioRepository.UpdateAsync(orden);
         await _unitOfWork.CommitAsync();
 
-        return _mapper.Map<FacturaDto>(facturaCreada);
+        return new FacturaDto
+        {
+            OrdenServicioId = ordenServicioId,
+            FechaEmision = DateTime.UtcNow,
+            SubtotalRepuestos = 0,
+            CostoManoObra = costoManoObra,
+            Impuestos = impuestos,
+            Total = total
+        };
     }
 
     private DateTime CalcularFechaEstimadaEntrega(string tipoServicio)
@@ -139,6 +143,26 @@ public class OrdenServicioService : IOrdenServicioService
             "reparación" => DateTime.UtcNow.AddDays(3),
             "diagnóstico" => DateTime.UtcNow.AddDays(1),
             _ => DateTime.UtcNow.AddDays(2)
+        };
+    }
+
+    private OrdenServicioDto MapToDto(OrdenServicio orden, Vehiculo? vehiculo)
+    {
+        return new OrdenServicioDto
+        {
+            Id = orden.Id,
+            FechaIngreso = orden.FechaIngreso,
+            FechaEstimadaEntrega = orden.FechaEstimadaEntrega,
+            TipoServicio = orden.TipoServicio,
+            DescripcionProblema = orden.DescripcionProblema,
+            TrabajoRealizado = orden.TrabajoRealizado,
+            CostoManoObra = orden.CostoManoObra,
+            Estado = orden.Estado.ToString(),
+            Total = orden.CalcularTotal(),
+            VehiculoId = orden.VehiculoId,
+            UsuarioMecanicoId = orden.UsuarioMecanicoId,
+            VehiculoInfo = vehiculo != null ? $"{vehiculo.Marca} {vehiculo.Modelo} ({vehiculo.Ano})" : "N/A",
+            DetallesOrden = new List<DetalleOrdenDto>() // Vacío por ahora
         };
     }
 }

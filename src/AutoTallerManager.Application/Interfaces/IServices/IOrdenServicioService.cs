@@ -2,21 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using AutoTallerManager.Application.Interfaces.Repositories;
-using AutoTallerManager.Domain.Entities;
+using AutoTallerManager.Application.DTOs;
 
-namespace AutoTallerManager.Application.Interfaces;
+namespace AutoTallerManager.Application.Interfaces.Services;
 
-public interface IUnitOfWork : IDisposable
+public interface IOrdenServicioService
 {
-    IGenericRepository<Cliente> ClienteRepository { get; }
-    IGenericRepository<Vehiculo> VehiculoRepository { get; }
-    IGenericRepository<OrdenServicio> OrdenServicioRepository { get; }
-    IGenericRepository<Repuesto> RepuestoRepository { get; }
-    IGenericRepository<DetalleOrden> DetalleOrdenRepository { get; }
-    IGenericRepository<Factura> FacturaRepository { get; }
-    IGenericRepository<Usuario> UsuarioRepository { get; }
-    
-    Task<int> CommitAsync();
-    Task RollbackAsync();
+    Task<OrdenServicioDto> GetByIdAsync(int id);
+    Task<IEnumerable<OrdenServicioDto>> GetAllAsync();
+    Task<OrdenServicioDto> CreateAsync(CreateOrdenServicioDto createDto);
+    Task UpdateAsync(int id, UpdateOrdenServicioDto updateDto);
+    Task DeleteAsync(int id);
+    Task<FacturaDto> GenerarFacturaAsync(int ordenServicioId);
 }

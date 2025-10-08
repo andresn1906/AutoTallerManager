@@ -1,7 +1,3 @@
-using CleanShop.Api.Extensions;
-using CleanShop.Api.Helpers.Errors;
-using CleanShop.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
 using AutoTallerManager.API.Middleware;
 using AutoTallerManager.Application;
 using AutoTallerManager.Infrastructure;

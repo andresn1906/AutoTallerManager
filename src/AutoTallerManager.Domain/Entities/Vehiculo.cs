@@ -15,7 +15,6 @@ public class Vehiculo : BaseEntity
     public int Kilometraje { get; set; }
     
     public int ClienteId { get; set; }
-    
     public virtual Cliente Cliente { get; set; } = null!;
     public virtual ICollection<OrdenServicio> OrdenesServicio { get; set; } = new List<OrdenServicio>();
 }

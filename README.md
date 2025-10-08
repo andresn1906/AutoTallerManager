@@ -21,6 +21,13 @@ Sistema backend RESTful para la gestión integral de talleres automotrices.
 - JWT Bearer Authentication
 - Swagger/OpenAPI
 
+## Herramientas:
+
+- dotnet tool install --global dotnet-ef
+#### O si ya está instalada, actualízala
+- dotnet tool update --global dotnet-ef
+- .NET 8.0
+
 ## Estructura del Proyecto
     AutoTallerManager/
     ├── src/
