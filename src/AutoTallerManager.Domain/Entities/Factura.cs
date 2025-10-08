@@ -10,6 +10,7 @@ namespace AutoTallerManager.Domain.Entities
         public decimal Impuestos { get; set; }
         public decimal Total { get; set; }
         public int OrdenServicioId { get; set; }
+        
         public virtual OrdenServicio OrdenServicio { get; set; } = null!;
     }
 }
