@@ -11,11 +11,11 @@ Sistema backend RESTful para la gestión integral de talleres automotrices. Desa
 
 ## 🏗️ Arquitectura
 - El proyecto sigue el patrón de arquitectura hexagonal con 4 capas:
-    AutoTallerManager/
-    ├── 📁 Domain/          # Entidades y lógica de negocio
-    ├── 📁 Application/     # Casos de uso y DTOs
-    ├── 📁 Infrastructure/  # Persistencia y servicios externos
-    └── 📁 API/            # Controladores y configuración
+    - AutoTallerManager/
+        ├── 📁 Domain/          # Entidades y lógica de negocio
+        ├── 📁 Application/     # Casos de uso y DTOs
+        ├── 📁 Infrastructure/  # Persistencia y servicios externos
+        └── 📁 API/            # Controladores y configuración
 
 ## 🚀 Tecnologías Utilizadas
 - ASP.NET Core 9.0
